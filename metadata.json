@@ -1,0 +1,11 @@
+{
+    "summary": {
+        "en-US": "A firefox add-on to get developper tools using eruda on your phone."
+    },
+    "categories": [
+        "web-development"
+    ],
+    "version": {
+        "license": "MIT"
+    }
+}
