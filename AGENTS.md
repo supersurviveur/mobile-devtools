@@ -1,0 +1,46 @@
+# AGENTS.md
+
+Firefox add-on (desktop + Android, Manifest V3) that injects [eruda](https://github.com/liriliri/eruda) into the current page to get dev tools on mobile.
+
+## Files
+
+- `manifest.json` — MV3, `strict_min_version` 128 (required for `world: "MAIN"`). No background script: everything is driven by the action popup.
+- `popup.html` / `popup.js` — "Open dev tools" button and the per-site "Load at page start" toggle.
+- `trusted_types.js` — injected before `eruda.js`; installs a Trusted Types default policy so eruda works on pages enforcing `require-trusted-types-for 'script'` (e.g. YouTube).
+- `early_head.js` — page-start only, injected right before `eruda.js`: there is no `<head>` yet at `document_start` and eruda appends styles to `document.head` at module load, so `document.head` temporarily returns a detached stash (undone by `early_eruda.js`, which moves the styles to the real `<head>` at init).
+- `early_eruda.js` — page-start companion of `eruda.js`: buffers console calls / uncaught errors until `document.body` exists, then runs `eruda.init()` and replays them.
+- `eruda.js` — **not committed** (gitignored), downloaded from jsDelivr by `make eruda.js`. Don't edit it; work around its behavior from our own scripts.
+- `metadata.json` — AMO listing metadata used by `make upload`.
+
+## Commands
+
+```sh
+make eruda.js   # download eruda (needed before running/building)
+make build      # web-ext build -> web-ext-artifacts/
+make lint       # web-ext lint (ignores eruda.js)
+web-ext run     # temporary profile with the add-on loaded
+```
+
+`web-ext` may not be installed globally; `npx --yes web-ext ...` works.
+
+## Rules and gotchas
+
+- **Always inject in `world: "MAIN"`.** In the isolated content-script world, eruda's console/network hooks patch the sandbox instead of the page, and errors in its click handler leave the entry button stuck to the finger (eruda only removes its pointer listeners after emitting `click`).
+- **Never inject eruda twice.** Check `typeof window.eruda !== "undefined"` first; if loaded, call `eruda.show()` (only when `eruda._isInit`).
+- Script order matters: `trusted_types.js` → (`early_head.js`) → `eruda.js` → (`early_eruda.js`); the parenthesized ones are page-start only. Keep the lists in `popup.js` (`openDevTools` and `setAutoloadPatterns`) in sync.
+- **Page-start loading** is a single registered content script with id `eruda-autoload`, `runAt: "document_start"`, `persistAcrossSessions: true`. Its `matches` list *is* the stored state (no `storage` API). Changing its `js` list does not update existing registrations: toggle the site off/on.
+- Loading `eruda.js` early is enough to capture network (chobitsu patches XHR/fetch/WebSocket at module load and queues events). `eruda.init()` itself needs `document.body`, hence `early_eruda.js`.
+- Host access is requested per site at runtime (`optional_host_permissions`); `permissions.request` must be the first `await` in the user-gesture handler.
+- **Trusted Types detection:** in Firefox, frames of extension scripts injected in the MAIN world appear as `@<anonymous code>:` in `Error().stack` (no `moz-extension://` URL). The policy allows a string only if the direct caller frame (`stack[2]`) is such a frame; page code is still blocked, and a default policy created later by the page is routed through ours.
+- Android has no `menus` API; keep UI in the popup (it may open nearly full screen there).
+
+## Testing
+
+There are no automated tests. To verify behavior headlessly:
+
+1. Copy the add-on to the scratchpad, add `eruda.js`, and add a background test script plus `"host_permissions": ["<all_urls>"]` and the `tabs` permission to the copy's manifest.
+2. In the test script, open a tab, run the same `scripting.executeScript` calls as `popup.js`, and print results with `dump("[TEST] ...")`.
+3. Run `npx --yes web-ext run --verbose --no-reload --no-input -s <copy> --arg=--headless --pref browser.dom.window.dump.enabled=true` under `timeout`, and grep `[TEST]` in the output.
+4. For Trusted Types, serve a local page with the header `Content-Security-Policy: require-trusted-types-for 'script'` whose own script tries `innerHTML` after eruda is injected (page script must stay blocked).
+
+Mobile touch bugs only reproduce reliably on a real device (`web-ext run -t firefox-android`) or with Responsive Design Mode + touch simulation (reload after enabling it).
