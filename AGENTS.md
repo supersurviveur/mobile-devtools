@@ -4,7 +4,7 @@ Firefox add-on (desktop + Android, Manifest V3) that injects [eruda](https://git
 
 ## Files
 
-- `manifest.json` — MV3, `strict_min_version` 128 (required for `world: "MAIN"`).
+- `manifest.json` — MV3, `strict_min_version` 140 desktop / 142 Android (required for `data_collection_permissions`; `world: "MAIN"` needs 128).
 - `popup.html` / `popup.js` — "Open dev tools" button and the per-site "Load at page start" toggle (which only requests/removes the site's host permission).
 - `background.js` — event page syncing the page-start content script with the granted host permissions (`permissions.onAdded`/`onRemoved`, `runtime.onInstalled`).
 - `trusted_types.js` — injected before `eruda.js`; installs a Trusted Types default policy so eruda works on pages enforcing `require-trusted-types-for 'script'` (e.g. YouTube).
