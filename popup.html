@@ -15,10 +15,31 @@
             padding: 12px;
             font-size: 16px;
         }
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 15px;
+        }
+        input {
+            width: 20px;
+            height: 20px;
+        }
+        #hint {
+            margin: 8px 0 0;
+            font-size: 12px;
+            opacity: 0.7;
+        }
     </style>
 </head>
 <body>
     <button id="open">Open dev tools</button>
+    <label>
+        <input type="checkbox" id="autoload">
+        <span>Load at page start on <b id="host"></b></span>
+    </label>
+    <p id="hint">Captures every console message, error and request from the beginning. Applies from the next page load.</p>
     <script src="popup.js"></script>
 </body>
 </html>

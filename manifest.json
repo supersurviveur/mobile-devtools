@@ -27,5 +27,8 @@
     "permissions": [
         "activeTab",
         "scripting"
+    ],
+    "optional_host_permissions": [
+        "*://*/*"
     ]
 }
