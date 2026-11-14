@@ -34,7 +34,7 @@ async function setAutoloadPatterns(matches) {
     await browser.scripting.registerContentScripts([{
         id: AUTOLOAD_ID,
         matches,
-        js: ["trusted_types.js", "early_head.js", "eruda.js", "early_eruda.js"],
+        js: ["trusted_types.js", "early_head.js", "eruda.js", "network.js", "early_eruda.js"],
         runAt: "document_start",
         world: "MAIN",
         persistAcrossSessions: true,
@@ -68,7 +68,7 @@ async function openDevTools(tab) {
     await browser.scripting.executeScript({
         target,
         world: "MAIN",
-        files: ["trusted_types.js", "eruda.js"],
+        files: ["trusted_types.js", "eruda.js", "network.js"],
     });
 
     // Initialize eruda after including it
