@@ -17,7 +17,7 @@ async function syncAutoload() {
     await browser.scripting.registerContentScripts([{
         id: AUTOLOAD_ID,
         matches: origins,
-        js: ["trusted_types.js", "early_head.js", "eruda.js", "network.js", "early_eruda.js"],
+        js: ["trusted_types.js", "early_head.js", "eruda.js", "network.js", "fonts.js", "early_eruda.js"],
         runAt: "document_start",
         world: "MAIN",
         persistAcrossSessions: true,

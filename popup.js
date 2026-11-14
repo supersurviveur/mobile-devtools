@@ -45,7 +45,7 @@ async function openDevTools(tab) {
     await browser.scripting.executeScript({
         target,
         world: "MAIN",
-        files: ["trusted_types.js", "eruda.js", "network.js"],
+        files: ["trusted_types.js", "eruda.js", "network.js", "fonts.js"],
     });
 
     // Initialize eruda after including it
