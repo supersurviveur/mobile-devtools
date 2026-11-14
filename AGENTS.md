@@ -4,8 +4,9 @@ Firefox add-on (desktop + Android, Manifest V3) that injects [eruda](https://git
 
 ## Files
 
-- `manifest.json` — MV3, `strict_min_version` 128 (required for `world: "MAIN"`). No background script: everything is driven by the action popup.
-- `popup.html` / `popup.js` — "Open dev tools" button and the per-site "Load at page start" toggle.
+- `manifest.json` — MV3, `strict_min_version` 128 (required for `world: "MAIN"`).
+- `popup.html` / `popup.js` — "Open dev tools" button and the per-site "Load at page start" toggle (which only requests/removes the site's host permission).
+- `background.js` — event page syncing the page-start content script with the granted host permissions (`permissions.onAdded`/`onRemoved`, `runtime.onInstalled`).
 - `trusted_types.js` — injected before `eruda.js`; installs a Trusted Types default policy so eruda works on pages enforcing `require-trusted-types-for 'script'` (e.g. YouTube).
 - `early_head.js` — page-start only, injected right before `eruda.js`: there is no `<head>` yet at `document_start` and eruda appends styles to `document.head` at module load, so `document.head` temporarily returns a detached stash (undone by `early_eruda.js`, which moves the styles to the real `<head>` at init).
 - `network.js` — injected right after `eruda.js`: delays the first `Network.enable` so the requests queued before `eruda.init()` reach the panel, and adds what eruda can't hook (document, scripts, stylesheets, images...) from the Resource Timing API.
@@ -28,8 +29,8 @@ web-ext run     # temporary profile with the add-on loaded
 
 - **Always inject in `world: "MAIN"`.** In the isolated content-script world, eruda's console/network hooks patch the sandbox instead of the page, and errors in its click handler leave the entry button stuck to the finger (eruda only removes its pointer listeners after emitting `click`).
 - **Never inject eruda twice.** Check `typeof window.eruda !== "undefined"` first; if loaded, call `eruda.show()` (only when `eruda._isInit`).
-- Script order matters: `trusted_types.js` → (`early_head.js`) → `eruda.js` → `network.js` → (`early_eruda.js`); the parenthesized ones are page-start only. Keep the lists in `popup.js` (`openDevTools` and `setAutoloadPatterns`) in sync.
-- **Page-start loading** is a single registered content script with id `eruda-autoload`, `runAt: "document_start"`, `persistAcrossSessions: true`. Its `matches` list *is* the stored state (no `storage` API). Changing its `js` list does not update existing registrations: toggle the site off/on.
+- Script order matters: `trusted_types.js` → (`early_head.js`) → `eruda.js` → `network.js` → (`early_eruda.js`); the parenthesized ones are page-start only. Keep the lists in `popup.js` (`openDevTools`) and `background.js` (`syncAutoload`) in sync.
+- **Page-start loading** is a single registered content script with id `eruda-autoload`, `runAt: "document_start"`, `persistAcrossSessions: true`. The granted host permissions *are* the stored state (no `storage` API): host access is only requested for this, "Open dev tools" uses `activeTab`. The registration is done in `background.js`, not the popup: Firefox closes the popup when the permission prompt shows up, so code after `permissions.request` never runs there. Changing the `js` list does not update existing registrations: toggle the site off/on (or reinstall/update, `onInstalled` resyncs only when the `matches` differ).
 - Loading `eruda.js` early captures XHR/fetch/WebSocket (chobitsu patches them at module load and queues events), but the network panel calls `Network.enable()` (which flushes the queue synchronously) before subscribing, hence the delay in `network.js`. `eruda.init()` itself needs `document.body`, hence `early_eruda.js`.
 - The network panel is fed through its private handlers (`_reqWillBeSent`, `_resReceived`, `_loadingFinished`, `_requests`) of `eruda.get("network")`; recheck them when bumping eruda.
 - Host access is requested per site at runtime (`optional_host_permissions`); `permissions.request` must be the first `await` in the user-gesture handler.

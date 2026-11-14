@@ -24,6 +24,9 @@
         "default_title": "Load dev tools",
         "default_popup": "popup.html"
     },
+    "background": {
+        "scripts": ["background.js"]
+    },
     "permissions": [
         "activeTab",
         "scripting"
